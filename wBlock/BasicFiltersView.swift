@@ -959,6 +959,7 @@ struct BasicBundlePeekView: View {
 
     @AppStorage(ListDisplayOrder.filtersKey) private var filterDisplayOrder = Data()
     @State private var showAllLists = false
+    @State private var showExamples = false
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -998,9 +999,11 @@ struct BasicBundlePeekView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(bundle.localizedTitle)
                         .font(.headline)
-                    Text(state.accessibilityLabel)
-                        .font(.caption)
-                        .foregroundStyle(state == .partlyOn ? Color.orange : Color.secondary)
+                    if state == .partlyOn {
+                        Text(state.accessibilityLabel)
+                            .font(.caption)
+                            .foregroundStyle(Color.orange)
+                    }
                 }
 
                 Spacer(minLength: 8)
@@ -1056,29 +1059,44 @@ struct BasicBundlePeekView: View {
                     .fill(Color.primary.opacity(0.05))
             )
 
-            // 3 plain examples
-            VStack(alignment: .leading, spacing: 6) {
-                Text("What this blocks")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .textCase(.uppercase)
-
-                ForEach(bundle.examples, id: \.self) { example in
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Image(systemName: "checkmark")
-                            .font(.caption2.weight(.bold))
-                            .foregroundStyle(bundle.tint)
-                        Text(example)
-                            .font(.subheadline)
-                            .foregroundStyle(.primary)
-                            .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: 8) {
+                Button {
+                    withMotion(.layout, reduceMotion: reduceMotion) {
+                        showExamples.toggle()
                     }
+                } label: {
+                    HStack {
+                        Text("What this blocks")
+                            .font(.subheadline.weight(.medium))
+                        Spacer()
+                        Image(systemName: "chevron.down")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.tertiary)
+                            .rotationEffect(.degrees(showExamples ? 180 : 0))
+                            .accessibilityHidden(true)
+                    }
+                    .contentShape(Rectangle())
                 }
-            }
+                .buttonStyle(.plain)
+                .noFocusRingCompat()
 
-            Divider()
+                if showExamples {
+                    VStack(alignment: .leading, spacing: 6) {
+                        ForEach(bundle.examples, id: \.self) { example in
+                            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                                Image(systemName: "checkmark")
+                                    .font(.caption2.weight(.bold))
+                                    .foregroundStyle(bundle.tint)
+                                Text(example)
+                                    .font(.subheadline)
+                                    .foregroundStyle(.primary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                    }
+                    .transition(.opacity)
+                }
 
-            VStack(alignment: .leading, spacing: 10) {
                 Button {
                     withMotion(.layout, reduceMotion: reduceMotion) {
                         showAllLists.toggle()
@@ -1109,6 +1127,7 @@ struct BasicBundlePeekView: View {
                 .clipped()
                 .padding(.horizontal, -6)
             }
+            .motion(.layout, value: showExamples)
             .motion(.layout, value: showAllLists)
         }
     }

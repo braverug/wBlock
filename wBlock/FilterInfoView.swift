@@ -151,12 +151,6 @@ struct FilterInfoView: View {
         let credit = BuiltInFilterCredits.credit(for: liveFilter)
         let author = credit?.author ?? cachedMetadata.author
         let homepages = credit?.homepages ?? cachedMetadata.homepage.map { [$0] } ?? []
-        let hasAboutRows = sourceRuleDetail != nil
-            || (isDownloaded && !liveFilter.version.isEmpty)
-            || cachedByteCount != nil
-            || (showsAllDetails && isRemote)
-        let hasCreationRows = showsAllDetails && (author != nil || !homepages.isEmpty)
-
         return VStack(alignment: .leading, spacing: 16) {
             if !liveFilter.localizedDisplayDescription.isEmpty {
                 Text(liveFilter.localizedDisplayDescription)
@@ -164,7 +158,7 @@ struct FilterInfoView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            // Section 1: Info in wBlock (type, status, automatic updates)
+            // Keep metadata together so related details scan as one group.
             InfoMetadataList {
                 InfoMetadataRow(title: "Type", value: NSLocalizedString("Filters", comment: "Content type"), valueStyle: .typeBadge)
                 if FilterCategorySupport.isDefaultRecommended(liveFilter) {
@@ -180,38 +174,28 @@ struct FilterInfoView: View {
                         disabledDescription: "When off, wBlock leaves this list at its current version."
                     ) { filterManager.setFilterList(liveFilter.id, updatesAutomatically: $0) }
                 }
-            }
-            .zIndex(1)
-
-            // Section 2: Info about itself (source rules, version, size, source URL)
-            if hasAboutRows {
-                InfoMetadataList {
-                    if let ruleDetail = sourceRuleDetail {
-                        InfoMetadataRow(title: "Source Rules", value: ruleDetail)
-                    }
-                    if isDownloaded, !liveFilter.version.isEmpty {
-                        InfoMetadataRow(title: "Version", value: liveFilter.version)
-                    }
-                    if let size = cachedByteCount {
-                        InfoMetadataRow(title: "Size", value: ByteCountFormatter.string(fromByteCount: Int64(size), countStyle: .file))
-                    }
-                    if showsAllDetails && isRemote {
-                        InfoURLMetadataRow(url: liveFilter.url)
-                    }
+                if let ruleDetail = sourceRuleDetail {
+                    InfoMetadataRow(title: "Source Rules", value: ruleDetail)
                 }
-            }
-
-            // Section 3: Info about creation (author, homepage)
-            if hasCreationRows {
-                InfoMetadataList {
-                    if let author {
-                        InfoMetadataRow(title: "Author", value: author)
-                    }
+                if isDownloaded, !liveFilter.version.isEmpty {
+                    InfoMetadataRow(title: "Version", value: liveFilter.version)
+                }
+                if let size = cachedByteCount {
+                    InfoMetadataRow(title: "Size", value: ByteCountFormatter.string(fromByteCount: Int64(size), countStyle: .file))
+                }
+                if showsAllDetails && isRemote {
+                    InfoURLMetadataRow(url: liveFilter.url)
+                }
+                if showsAllDetails, let author {
+                    InfoMetadataRow(title: "Author", value: author)
+                }
+                if showsAllDetails {
                     ForEach(homepages, id: \.self) { homepage in
                         InfoMetadataRow(title: "Homepage", value: homepage.absoluteString, url: homepage)
                     }
                 }
             }
+            .zIndex(1)
 
             if showsAllDetails {
                 actionList

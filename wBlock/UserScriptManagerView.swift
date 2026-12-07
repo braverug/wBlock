@@ -1145,11 +1145,6 @@ struct UserScriptInfoView: View {
             homepage: script.homepage.flatMap(URL.init(string:)) ?? sourceMetadata.homepage
         )
         let updatesAutomatically = userScriptManager.userScript(withId: script.id)?.updatesAutomatically ?? script.updatesAutomatically
-        let hasAboutRows = (isDownloaded && !script.version.isEmpty)
-            || contentLength > 0
-            || (showsAllDetails && script.url != nil)
-        let hasCreationRows = showsAllDetails && (metadata.author != nil || metadata.homepage != nil)
-
         return VStack(alignment: .leading, spacing: 16) {
             if !script.localizedDisplayDescription.isEmpty {
                 Text(script.localizedDisplayDescription)
@@ -1159,7 +1154,7 @@ struct UserScriptInfoView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            // Section 1: Info in wBlock (type, status, automatic updates)
+            // Keep metadata together so related details scan as one group.
             InfoMetadataList {
                 HStack(alignment: .center, spacing: 8) {
                     Text("Type")
@@ -1186,35 +1181,23 @@ struct UserScriptInfoView: View {
                         Task { await userScriptManager.setUserScript(script, updatesAutomatically: enabled) }
                     }
                 }
+                if isDownloaded, !script.version.isEmpty {
+                    InfoMetadataRow(title: "Version", value: script.version)
+                }
+                if contentLength > 0 {
+                    InfoMetadataRow(title: "Size", value: formatFileSize(contentLength))
+                }
+                if showsAllDetails, let url = script.url {
+                    InfoURLMetadataRow(url: url)
+                }
+                if showsAllDetails, let author = metadata.author {
+                    InfoMetadataRow(title: "Author", value: author)
+                }
+                if showsAllDetails, let homepage = metadata.homepage {
+                    InfoMetadataRow(title: "Homepage", value: homepage.absoluteString, url: homepage)
+                }
             }
             .zIndex(1)
-
-            // Section 2: Info about itself (version, size, source URL)
-            if hasAboutRows {
-                InfoMetadataList {
-                    if isDownloaded, !script.version.isEmpty {
-                        InfoMetadataRow(title: "Version", value: script.version)
-                    }
-                    if contentLength > 0 {
-                        InfoMetadataRow(title: "Size", value: formatFileSize(contentLength))
-                    }
-                    if showsAllDetails, let url = script.url {
-                        InfoURLMetadataRow(url: url)
-                    }
-                }
-            }
-
-            // Section 3: Info about creation (author, homepage)
-            if hasCreationRows {
-                InfoMetadataList {
-                    if let author = metadata.author {
-                        InfoMetadataRow(title: "Author", value: author)
-                    }
-                    if let homepage = metadata.homepage {
-                        InfoMetadataRow(title: "Homepage", value: homepage.absoluteString, url: homepage)
-                    }
-                }
-            }
 
             if showsAllDetails {
                 actionList(for: script)
